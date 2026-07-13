@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>16er Doppel-K.o. Turniermanager mit Setzliste</title>
+    <style>
+        :root {
+            --bg-color: #1a1a1a;
+            --card-bg: #2d2d2d;
+            --accent-orange: #ff9f43;
+            --accent-green: #2ecc71;
+            --accent-red: #e74c3c;
+            --accent-yellow: #f1c40f;
+            --text-light: #ffffff;
+            --text-muted: #aaaaaa;
+            --border-color: #444444;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-light);
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: var(--card-bg);
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+            border: 1px solid var(--border-color);
+        }
+
+        h1, h2, h3 {
+            text-align: center;
+            color: var(--text-light);
+            margin-top: 0;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        h1 {
+            border-bottom: 2px solid var(--accent-orange);
+            padding-bottom: 15px;
+            margin-bottom: 30px;
+            font-size: 2.2rem;
+            color: var(--accent-orange);
+        }
+
+        h2 {
+            margin-top: 40px;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 10px;
+            color: var(--accent-orange);
+            background-color: #222222;
+            padding: 10px;
+            border-radius: 6px;
+        }
+
+        /* Setup Box */
+        .setup-box {
+            background: #222222;
+            padding: 25px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border: 1px solid var(--border-color);
+        }
+
+        .input-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .player-input-row {
+            display: flex;
+            gap: 10px;
+            background-color: #2a2a2a;
+            padding: 8px;
+            border-radius: 6px;
+            border: 1px solid var(--border-color);
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .player-input-row input {
+            flex: 1;
+            min-width: 0; /* Zwingt das Textfeld, flexibel zu schrumpfen */
+            padding: 10px;
+            background-color: #333333;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            font-size: 15px;
+            color: var(--text-light);
+        }
+
+        .player-input-row input:focus, .player-input-row select:focus {
+            border-color: var(--accent-orange);
+            outline: none;
+        }
+
+        .player-input-row select {
+            flex-shrink: 0; /* Verhindert das Quetschen des Dropdowns */
+            padding: 10px;
+            background-color: #333333;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            color: var(--accent-orange);
+            font-weight: bold;
+            font-size: 14px;
+            cursor: pointer;
+            width: 105px;
+        }
+
+        button {
+            display: block;
+            width: 100%;
+            background-color: var(--accent-orange);
+            color: #111111;
+            padding: 15px;
+            border: none;
+            border-radius: 6px;
+            font-size: 18px;
+            cursor: pointer;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            transition: background-color 0.2s, transform 0.1s;
+        }
+
+        button:hover { background-color: #f39c12; }
+        button:active { transform: scale(0.99); }
+
+        .btn-reset {
+            background-color: #333333;
+            color: var(--text-light);
+            border: 1px solid var(--border-color);
+            margin-top: 40px;
+        }
+        .btn-reset:hover { background-color: #444444; border-color: var(--text-muted); }
+
+        .app-content { display: none; }
+
+        /* Runden Layout */
+        .bracket-row {
+            display: flex;
+            gap: 20px;
+            overflow-x: auto;
+            padding-bottom: 10px;
+            margin-top: 20px;
+            align-items: flex-start;
+        }
+
+        .bracket-column {
+            flex: 1;
+            min-width: 260px;
+            background: #222222;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+        }
+
+        .bracket-column h3 {
+            font-size: 14px;
+            color: var(--accent-orange);
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 8px;
+            margin-bottom: 15px;
+        }
+
+        .match-list {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .match-card {
+            background: #2d2d2d;
+            border: 1px solid var(--border-color);
+            padding: 10px;
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            position: relative;
+        }
+
+        .match-id-label {
+            font-size: 10px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            margin-bottom: 2px;
+            font-weight: bold;
+        }
+
+        .player-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .match-player {
+            font-weight: 600;
+            font-size: 14px;
+            background-color: #1a1a1a;
+            border: 1px solid var(--border-color);
+            padding: 6px 10px;
+            border-radius: 6px;
+            flex-grow: 1;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            transition: all 0.2s ease;
+            text-align: left;
+        }
+
+        .score-box input {
+            width: 40px;
+            height: 32px;
+            text-align: center;
+            background-color: #1a1a1a;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            color: var(--text-light);
+            font-size: 16px;
+            font-weight: bold;
+            margin-left: 8px;
+            transition: all 0.2s ease;
+        }
+
+        /* Match Farben */
+        input.win { background-color: rgba(46, 204, 113, 0.25) !important; border-color: var(--accent-green) !important; color: #2ecc71 !important; }
+        input.lose { background-color: rgba(231, 76, 60, 0.2) !important; border-color: var(--accent-red) !important; color: #e74c3c !important; }
+        
+        .match-player.win { border-color: var(--accent-green) !important; background-color: rgba(46, 204, 113, 0.1) !important; color: var(--accent-green) !important; }
+        .match-player.lose { border-color: var(--accent-red) !important; background-color: rgba(231, 76, 60, 0.05) !important; color: var(--text-muted) !important; }
+
+        #champion-banner {
+            display: none;
+            background: rgba(46, 204, 113, 0.15);
+            border: 2px solid var(--accent-green);
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+            margin-top: 30px;
+            font-size: 24px;
+            font-weight: bold;
+            color: var(--accent-green);
+            text-transform: uppercase;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>🎯 16er Doppel-K.o. Turniermanager</h1>
+
+    <!-- SCHRITT 1: SPIELER EINTRAGEN & SETZEN -->
+    <div id="setup" class="setup-box">
+        <h3>Spielernamen & Setzplätze festlegen</h3>
+        <div class="input-grid" id="setup-fields-container">
+            <!-- Wird per Javascript befüllt -->
+        </div>
+        <button onclick="turnierStarten()">Turnier generieren & starten</button>
+    </div>
+
+    <!-- SCHRITT 2: DER TURNIERBAUM -->
+    <div id="app" class="app-content">
+        
+        <div id="champion-banner">🏆 Turniersieger: <span id="champion-name">-</span> 🏆</div>
+
+        <!-- GW-1: GEWINNERRUNDE -->
+        <h2>Gewinnerrunde (Winner Bracket)</h2>
+        <div class="bracket-row">
+            <div class="bracket-column">
+                <h3>Achtelfinale (Runde 1)</h3>
+                <div id="col-W1" class="match-list"></div>
+            </div>
+            <div class="bracket-column">
+                <h3>Viertelfinale (Runde 2)</h3>
+                <div id="col-W2" class="match-list"></div>
+            </div>
+            <div class="bracket-column">
+                <h3>Halbfinale (Runde 3)</h3>
+                <div id="col-W3" class="match-list"></div>
+            </div>
+            <div class="bracket-column">
+                <h3>Gewinner-Finale (Runde 4)</h3>
+                <div id="col-W4" class="match-list"></div>
+            </div>
+        </div>
+
+        <!-- GW-2: VERLIERERRUNDE -->
+        <h2>Verliererrunde (Loser Bracket)</h2>
+        <div class="bracket-row">
+            <div class="bracket-column">
+                <h3>Runde 1</h3>
+                <div id="col-L1" class="match-list"></div>
+            </div>
+            <div class="bracket-column">
+                <h3>Runde 2 (a & b)</h3>
+                <div id="col-L2" class="match-list"></div>
+            </div>
+            <div class="bracket-column">
+                <h3>Runde 3 (a & b)</h3>
+                <div id="col-L3" class="match-list"></div>
+            </div>
+            <div class="bracket-column">
+                <h3>Verlierer-Finale</h3>
+                <div id="col-L4" class="match-list"></div>
+            </div>
+        </div>
+
+        <!-- GW-3: DAS GROSSE FINALE -->
+        <h2>Großes Finale (Grand Final)</h2>
+        <div class="bracket-row" style="justify-content: center;">
+            <div class="bracket-column" style="max-width: 400px;">
+                <h3>Finale</h3>
+                <div id="col-F1" class="match-list"></div>
+            </div>
+            <div class="bracket-column" id="col-F2-container" style="max-width: 400px; display:none;">
+                <h3>Entscheidungsspiel (Bracket Reset)</h3>
+                <div id="col-F2" class="match-list"></div>
+            </div>
+        </div>
+
+        <button class="btn-reset" onclick="neuesTurnier()">Zurück zur Auswahl / Neues Turnier</button>
+    </div>
+</div>
+
+<script>
+let matches = {};
+
+// Generiere die 16 Eingabefelder im Setup
+function initSetupFields() {
+    let container = document.getElementById('setup-fields-container');
+    let html = "";
+    for(let i=1; i<=16; i++) {
+        html += `
+            <div class="player-input-row">
+                <input type="text" id="p${i}" value="Spieler ${i}" onclick="this.select()">
+                <select id="seed${i}" onchange="validateSeeds(this)">
+                    <option value="zufall">Zufall</option>
+                    ${Array.from({length: 16}, (_, idx) => `<option value="${idx+1}">Pos. ${idx+1}</option>`).join('')}
+                </select>
+            </div>
+        `;
+    }
+    container.innerHTML = html;
+}
+initSetupFields();
+
+// Verhindert, dass ein Setzplatz doppelt ausgewählt wird
+function validateSeeds(changedSelect) {
+    if(changedSelect.value === "zufall") return;
+    for(let i=1; i<=16; i++) {
+        let el = document.getElementById('seed'+i);
+        if(el !== changedSelect && el.value === changedSelect.value) {
+            alert("Dieser Setzplatz ist bereits vergeben!");
+            changedSelect.value = "zufall";
+            break;
+        }
+    }
+}
+
+function turnierStarten() {
+    let finalSeedList = new Array(16).fill(null);
+    let unseededPlayers = [];
+
+    // Spieler und ihre gewünschten Plätze auslesen
+    for(let i=1; i<=16; i++) {
+        let name = document.getElementById('p'+i).value.trim();
+        if(!name) name = `Spieler ${i}`;
+        
+        let seedVal = document.getElementById('seed'+i).value;
+        
+        if(seedVal !== "zufall") {
+            let posIndex = parseInt(seedVal) - 1;
+            finalSeedList[posIndex] = name;
+        } else {
+            unseededPlayers.push(name);
+        }
+    }
+
+    // Ungesetzte Spieler zufällig mischen
+    unseededPlayers.sort(() => Math.random() - 0.5);
+
+    // Freie Plätze im Baum mit den ungesetzten Spielern auffüllen
+    for(let i=0; i<16; i++) {
+        if(finalSeedList[i] === null) {
+            finalSeedList[i] = unseededPlayers.shift();
+        }
+    }
+
+    initialisiereMatches(finalSeedList);
+    
+    document.getElementById('setup').style.display = 'none';
+    document.getElementById('app').style.display = 'block';
+    document.getElementById('champion-banner').style.display = 'none';
+    document.getElementById('col-F2-container').style.display = 'none';
+    
+    renderAlleSpiele();
+}
+
+function initialisiereMatches(s) {
+    matches = {
+        W1_1: { p1: s[0],  p2: s[1],  sc1: "", sc2: "" },
+        W1_2: { p1: s[2],  p2: s[3],  sc1: "", sc2: "" },
+        W1_3: { p1: s[4],  p2: s[5],  sc1: "", sc2: "" },
+        W1_4: { p1: s[6],  p2: s[7],  sc1: "", sc2: "" },
+        W1_5: { p1: s[8],  p2: s[9],  sc1: "", sc2: "" },
+        W1_6: { p1: s[10], p2: s[11], sc1: "", sc2: "" },
+        W1_7: { p1: s[12], p2: s[13], sc1: "", sc2: "" },
+        W1_8: { p1: s[14], p2: s[15], sc1: "", sc2: "" },
+
+        W2_1: { p1: "Sieger W1-1", p2: "Sieger W1-2", sc1: "", sc2: "" },
+        W2_2: { p1: "Sieger W1-3", p2: "Sieger W1-4", sc1: "", sc2: "" },
+        W2_3: { p1: "Sieger W1-5", p2: "Sieger W1-6", sc1: "", sc2: "" },
+        W2_4: { p1: "Sieger W1-7", p2: "Sieger W1-8", sc1: "", sc2: "" },
+
+        W3_1: { p1: "Sieger W2-1", p2: "Sieger W2-2", sc1: "", sc2: "" },
+        W3_2: { p1: "Sieger W2-3", p2: "Sieger W2-4", sc1: "", sc2: "" },
+        
+        W4_1: { p1: "Sieger W3-1", p2: "Sieger W3-2", sc1: "", sc2: "" },
+
+        // VERLIERERRUNDE
+        L1_1: { p1: "Verlierer W1-1", p2: "Verlierer W1-2", sc1: "", sc2: "" },
+        L1_2: { p1: "Verlierer W1-3", p2: "Verlierer W1-4", sc1: "", sc2: "" },
+        L1_3: { p1: "Verlierer W1-5", p2: "Verlierer W1-6", sc1: "", sc2: "" },
+        L1_4: { p1: "Verlierer W1-7", p2: "Verlierer W1-8", sc1: "", sc2: "" },
+
+        L2a_1: { p1: "Sieger L1-1", p2: "Verlierer W2-4", sc1: "", sc2: "" },
+        L2a_2: { p1: "Sieger L1-2", p2: "Verlierer W2-3", sc1: "", sc2: "" },
+        L2a_3: { p1: "Sieger L1-3", p2: "Verlierer W2-2", sc1: "", sc2: "" },
+        L2a_4: { p1: "Sieger L1-4", p2: "Verlierer W2-1", sc1: "", sc2: "" },
+
+        L2b_1: { p1: "Sieger L2a-1", p2: "Sieger L2a-2", sc1: "", sc2: "" },
+        L2b_2: { p1: "Sieger L2a-3", p2: "Sieger L2a-4", sc1: "", sc2: "" },
+
+        L3a_1: { p1: "Sieger L2b-1", p2: "Verlierer W3-2", sc1: "", sc2: "" },
+        L3a_2: { p1: "Sieger L2b-2", p2: "Verlierer W3-1", sc1: "", sc2: "" },
+
+        L3b_1: { p1: "Sieger L3a-1", p2: "Sieger L3a-2", sc1: "", sc2: "" },
+        
+        L4_1:  { p1: "Sieger L3b-1", p2: "Verlierer W4-1", sc1: "", sc2: "" },
+
+        // FINALE
+        F1_1: { p1: "Sieger W4-1", p2: "Sieger L4-1", sc1: "", sc2: "" },
+        F2_1: { p1: "Sieger W4-1", p2: "Sieger L4-1", sc1: "", sc2: "" }
+    };
+}
+
+function htmlMatchTemplate(key, label) {
+    let m = matches[key];
+    return `
+        <div class="match-card" id="card-${key}">
+            <div class="match-id-label">${label}</div>
+            <div class="player-row">
+                <span class="match-player" id="p1-name-${key}">${m.p1}</span>
+                <div class="score-box"><input type="number" min="0" id="input-${key}-1" value="${m.sc1}" oninput="updateMatch('${key}')"></div>
+            </div>
+            <div class="player-row">
+                <span class="match-player" id="p2-name-${key}">${m.p2}</span>
+                <div class="score-box"><input type="number" min="0" id="input-${key}-2" value="${m.sc2}" oninput="updateMatch('${key}')"></div>
+            </div>
+        </div>
+    `;
+}
+
+function renderAlleSpiele() {
+    document.getElementById('col-W1').innerHTML = [1,2,3,4,5,6,7,8].map(i => htmlMatchTemplate(`W1_${i}`, `Spiel GW-${i}`)).join('');
+    document.getElementById('col-W2').innerHTML = [1,2,3,4].map(i => htmlMatchTemplate(`W2_${i}`, `Viertelfinale ${i}`)).join('');
+    document.getElementById('col-W3').innerHTML = [1,2].map(i => htmlMatchTemplate(`W3_${i}`, `Halbfinale ${i}`)).join('');
+    document.getElementById('col-W4').innerHTML = htmlMatchTemplate('W4_1', 'Gewinner-Finale');
+
+    document.getElementById('col-L1').innerHTML = [1,2,3,4].map(i => htmlMatchTemplate(`L1_${i}`, `Runde 1 - L-${i}`)).join('');
+    document.getElementById('col-L2').innerHTML = [1,2,3,4].map(i => htmlMatchTemplate(`L2a_${i}`, `Runde 2a`)).join('') + "<hr style='border:0; border-top:1px dashed var(--border-color); margin:10px 0;'>" + [1,2].map(i => htmlMatchTemplate(`L2b_${i}`, `Runde 2b`)).join('');
+    document.getElementById('col-L3').innerHTML = [1,2].map(i => htmlMatchTemplate(`L3a_${i}`, `Runde 3a`)).join('') + "<hr style='border:0; border-top:1px dashed var(--border-color); margin:10px 0;'>" + htmlMatchTemplate('L3b_1', 'Runde 3b');
+    document.getElementById('col-L4').innerHTML = htmlMatchTemplate('L4_1', 'Verlierer-Finale');
+
+    document.getElementById('col-F1').innerHTML = htmlMatchTemplate('F1_1', 'Großes Finale');
+    document.getElementById('col-F2').innerHTML = htmlMatchTemplate('F2_1', 'Bracket Reset Match');
+
+    Object.keys(matches).forEach(key => styleMatchCard(key));
+}
+
+function updateMatch(key) {
+    matches[key].sc1 = document.getElementById(`input-${key}-1`).value;
+    matches[key].sc2 = document.getElementById(`input-${key}-2`).value;
+
+    berechneTurnierVerlauf();
+    
+    Object.keys(matches).forEach(k => {
+        let p1El = document.getElementById(`p1-name-${k}`);
+        let p2El = document.getElementById(`p2-name-${k}`);
+        if(p1El && p2El) {
+            p1El.innerText = matches[k].p1;
+            p2El.innerText = matches[k].p2;
+        }
+        styleMatchCard(k);
+    });
+
+    pruefeTurnierEnde();
+}
+
+function berechneTurnierVerlauf() {
+    let s = (key) => getWinner(key);
+    let v = (key) => getLoser(key);
+
+    if(s('W1_1') || v('W1_1')) { matches.W2_1.p1 = s('W1_1') || "Sieger W1-1"; matches.L1_1.p1 = v('W1_1') || "Verlierer W1-1"; }
+    if(s('W1_2') || v('W1_2')) { matches.W2_1.p2 = s('W1_2') || "Sieger W1-2"; matches.L1_1.p2 = v('W1_2') || "Verlierer W1-2"; }
+    if(s('W1_3') || v('W1_3')) { matches.W2_2.p1 = s('W1_3') || "Sieger W1-3"; matches.L1_2.p1 = v('W1_3') || "Verlierer W1-3"; }
+    if(s('W1_4') || v('W1_4')) { matches.W2_2.p2 = s('W1_4') || "Sieger W1-4"; matches.L1_2.p2 = v('W1_4') || "Verlierer W1-4"; }
+    if(s('W1_5') || v('W1_5')) { matches.W2_3.p1 = s('W1_5') || "Sieger W1-5"; matches.L1_3.p1 = v('W1_5') || "Verlierer W1-5"; }
+    if(s('W1_6') || v('W1_6')) { matches.W2_3.p2 = s('W1_6') || "Sieger W1-6"; matches.L1_3.p2 = v('W1_6') || "Verlierer W1-6"; }
+    if(s('W1_7') || v('W1_7')) {matches.W2_4.p1 = s('W1_7') || "Sieger W1-7"; matches.L1_4.p1 = v('W1_7') || "Verlierer W1-7"; }
+    if(s('W1_8') || v('W1_8')) { matches.W2_4.p2 = s('W1_8') || "Sieger W1-8"; matches.L1_4.p2 = v('W1_8') || "Verlierer W1-8"; }
+
+    if(s('W2_1') || v('W2_1')) { matches.W3_1.p1 = s('W2_1') || "Sieger W2-1"; matches.L2a_4.p2 = v('W2_1') || "Verlierer W2-1"; }
+    if(s('W2_2') || v('W2_2')) { matches.W3_1.p2 = s('W2_2') || "Sieger W2-2"; matches.L2a_3.p2 = v('W2_2') || "Verlierer W2-2"; }
+    if(s('W2_3') || v('W2_3')) { matches.W3_2.p1 = s('W2_3') || "Sieger W2-3"; matches.L2a_2.p2 = v('W2_3') || "Verlierer W2-3"; }
+    if(s('W2_4') || v('W2_4')) { matches.W3_2.p2 = s('W2_4') || "Sieger W2-4"; matches.L2a_1.p2 = v('W2_4') || "Verlierer W2-4"; }
+
+    for(let i=1; i<=4; i++) { if(s(`L1_${i}`)) matches[`L2a_${i}`].p1 = s(`L1_${i}`); }
+
+    if(s('L2a_1')) matches.L2b_1.p1 = s('L2a_1'); if(s('L2a_2')) matches.L2b_1.p2 = s('L2a_2');
+    if(s('L2a_3')) matches.L2b_2.p1 = s('L2a_3'); if(s('L2a_4')) matches.L2b_2.p2 = s('L2a_4');
+
+    if(s('W3_1') || v('W3_1')) { matches.W4_1.p1 = s('W3_1') || "Sieger W3-1"; matches.L3a_2.p2 = v('W3_1') || "Verlierer W3-1"; }
+    if(s('W3_2') || v('W3_2')) { matches.W4_1.p2 = s('W3_2') || "Sieger W3-2"; matches.L3a_1.p2 = v('W3_2') || "Verlierer W3-2"; }
+
+    if(s('L2b_1')) matches.L3a_1.p1 = s('L2b_1'); if(s('L2b_2')) matches.L3a_2.p1 = s('L2b_2');
+    if(s('L3a_1')) matches.L3b_1.p1 = s('L3a_1'); if(s('L3a_2')) matches.L3b_1.p2 = s('L3a_2');
+
+    if(s('L3b_1')) matches.L4_1.p1 = s('L3b_1');
+    if(v('W4_1'))  matches.L4_1.p2 = v('W4_1');
+
+    if(s('W4_1')) matches.F1_1.p1 = s('W4_1');
+    if(s('L4_1')) matches.F1_1.p2 = s('L4_1');
+}
+
+function getWinner(key) {
+    let m = matches[key];
+    if(m.sc1 === "" || m.sc2 === "") return null;
+    return parseInt(m.sc1) > parseInt(m.sc2) ? m.p1 : m.p2;
+}
+
+function getLoser(key) {
+    let m = matches[key];
+    if(m.sc1 === "" || m.sc2 === "") return null;
+    return parseInt(m.sc1) > parseInt(m.sc2) ? m.p2 : m.p1;
+}
+
+function styleMatchCard(key) {
+    let val1 = matches[key].sc1; let val2 = matches[key].sc2;
+    let input1 = document.getElementById(`input-${key}-1`); let input2 = document.getElementById(`input-${key}-2`);
+    let name1 = document.getElementById(`p1-name-${key}`); let name2 = document.getElementById(`p2-name-${key}`);
+
+    if(!input1 || !input2) return;
+
+    input1.className = ""; input2.className = "";
+    name1.className = "match-player"; name2.className = "match-player";
+
+    if(val1 !== "" && val2 !== "") {
+        let sc1 = parseInt(val1); let sc2 = parseInt(val2);
+        if(sc1 > sc2) {
+            input1.classList.add("win"); input2.classList.add("lose");
+            name1.classList.add("win"); name2.classList.add("lose");
+        } else if(sc2 > sc1) {
+            input1.classList.add("lose"); input2.classList.add("win");
+            name1.classList.add("lose"); name2.classList.add("win");
+        }
+    }
+}
+
+function pruefeTurnierEnde() {
+    let f1Win = getWinner('F1_1');
+    let f1Lose = getLoser('F1_1');
+
+    if(f1Win && f1Lose) {
+        if(f1Win === matches.F1_1.p1) {
+            zeigeSieger(f1Win);
+            document.getElementById('col-F2-container').style.display = 'none';
+        } else {
+            document.getElementById('col-F2-container').style.display = 'block';
+            matches.F2_1.p1 = matches.F1_1.p1;
+            matches.F2_1.p2 = matches.F1_1.p2;
+            
+            if(document.getElementById('p1-name-F2_1')) document.getElementById('p1-name-F2_1').innerText = matches.F2_1.p1;
+            if(document.getElementById('p2-name-F2_1')) document.getElementById('p2-name-F2_1').innerText = matches.F2_1.p2;
+
+            let f2Win = getWinner('F2_1');
+            if(f2Win) zeigeSieger(f2Win);
+            else document.getElementById('champion-banner').style.display = 'none';
+        }
+    } else {
+        document.getElementById('champion-banner').style.display = 'none';
+        document.getElementById('col-F2-container').style.display = 'none';
+    }
+}
+
+function zeigeSieger(name) {
+    let banner = document.getElementById('champion-banner');
+    document.getElementById('champion-name').innerText = name;
+    banner.style.display = 'block';
+    banner.scrollIntoView({ behavior: 'smooth' });
+}
+
+function neuesTurnier() {
+    document.getElementById('app').style.display = 'none';
+    document.getElementById('setup').style.display = 'block';
+}
+</script>
+
+</body>
+</html>
